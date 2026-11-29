@@ -23,6 +23,18 @@ for d in pathlib.Path("native/res").iterdir():
                 shutil.copy(f, dest / f.name)
 
 # 4. Manifest services
+EDIT_FILTERS = """
+            <intent-filter>
+                <action android:name="android.intent.action.EDIT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        """
 SERVICES = """
         <service
             android:name=".AssistInteractionService"
@@ -51,6 +63,7 @@ manifest = root / "AndroidManifest.xml"
 text = manifest.read_text()
 if "AssistInteractionService" not in text:
     text = text.replace("</application>", SERVICES + "    </application>")
+    text = text.replace("</activity>", EDIT_FILTERS + "</activity>", 1)
     manifest.write_text(text)
 
 # 5. minSdk 29 (MediaStore saving without storage permission)

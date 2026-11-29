@@ -35,7 +35,29 @@ public class ShotPlugin extends Plugin {
         JSObject ret = new JSObject();
         Intent in = getActivity().getIntent();
         String path = in == null ? null : in.getStringExtra("shot");
-        if (path == null) { call.resolve(ret); return; }
+        if (path == null) {
+            Uri u = null;
+            String act = in == null ? null : in.getAction();
+            if (Intent.ACTION_EDIT.equals(act)) u = in.getData();
+            else if (Intent.ACTION_SEND.equals(act)) u = in.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (u == null) { call.resolve(ret); return; }
+            in.setAction(Intent.ACTION_MAIN);
+            in.setData(null);
+            in.removeExtra(Intent.EXTRA_STREAM);
+            try {
+                java.io.InputStream is = getContext().getContentResolver().openInputStream(u);
+                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
+                is.close();
+                ret.put("data", Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP));
+                call.resolve(ret);
+            } catch (Exception e) {
+                call.reject("Could not read image: " + e.getMessage());
+            }
+            return;
+        }
         in.removeExtra("shot");
         try {
             File f = new File(path);
