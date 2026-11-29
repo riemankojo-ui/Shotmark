@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>ShotMark</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="empty">
+    <h1>ShotMark</h1>
+    <p>Set ShotMark as your default digital assistant, then long-press the Home button or navigation bar on any screen to capture and edit it.</p>
+    <button id="btnSettings" class="primary">Set as default assistant</button>
+    <label class="ghost">Open an image to edit<input type="file" id="file" accept="image/*" hidden></label>
+  </div>
+
+  <div id="editor" hidden>
+    <header>
+      <button id="btnClose" class="icon" title="Close">✕</button>
+      <span class="spacer"></span>
+      <button id="btnUndo" class="icon" title="Undo">↶</button>
+      <button id="btnSave" class="primary">Save</button>
+    </header>
+
+    <main><canvas id="view"></canvas></main>
+
+    <div id="cropBar" hidden>
+      <button id="cropCancel" class="ghost">Cancel</button>
+      <button id="cropApply" class="primary">Apply crop</button>
+    </div>
+
+    <footer>
+      <div class="row colors" id="colors"></div>
+      <div class="row">
+        <input type="range" id="size" min="2" max="14" value="5" aria-label="Thickness">
+      </div>
+      <div class="row tools" id="tools">
+        <button data-tool="crop"><span>✂</span>Crop</button>
+        <button data-tool="arrow" class="on"><span>➜</span>Arrow</button>
+        <button data-tool="circle"><span>◯</span>Circle</button>
+        <button data-tool="pen"><span>✎</span>Draw</button>
+      </div>
+    </footer>
+  </div>
+
+  <div id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
