@@ -6,7 +6,7 @@ html,body { margin:0; height:100%; background:var(--bg); color:var(--text);
 
 button { font:inherit; color:var(--text); background:#2a2d33; border:0; border-radius:12px; padding:10px 16px; }
 button.primary, label.primary { background:var(--accent); color:#fff; font-weight:600; }
-button.icon { width:44px; height:44px; padding:0; font-size:20px; border-radius:22px; }
+button.icon { width:30px; height:30px; padding:0; font-size:16px; border-radius:15px; }
 .ghost { display:inline-block; background:transparent; border:1px solid #3a3e46; border-radius:12px; padding:10px 16px; color:var(--muted); }
 
 #empty { height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center;
@@ -15,24 +15,31 @@ button.icon { width:44px; height:44px; padding:0; font-size:20px; border-radius:
 
 #editor { height:100%; display:flex; flex-direction:column;
   padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom); }
-header { display:flex; align-items:center; gap:10px; padding:8px 12px; }
-.spacer { flex:1; }
-main { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:4px 12px; }
-canvas#view { max-width:100%; max-height:100%; touch-action:none; background:#000;
-  border-radius:6px; box-shadow:0 4px 24px rgba(0,0,0,.5); }
+main { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:0 4px; }
+canvas#view { max-width:100%; max-height:100%; touch-action:none; background:#000; border-radius:4px; }
 
-#cropBar { display:flex; justify-content:center; gap:12px; padding:8px; }
-footer { background:var(--panel); padding:10px 12px 12px; border-radius:20px 20px 0 0; }
-.row { display:flex; align-items:center; justify-content:center; gap:14px; margin-bottom:10px; }
-.row:last-child { margin-bottom:0; }
-.colors button { width:34px; height:34px; padding:0; border-radius:50%; border:3px solid transparent; }
+#cropBar { position:fixed; left:0; right:0; bottom:calc(58px + env(safe-area-inset-bottom)); display:flex; justify-content:center; gap:10px; padding:6px; z-index:5; }
+#cropBar button { padding:6px 14px; font-size:13px; border-radius:10px; }
+
+#bar { display:flex; align-items:center; gap:2px; padding:5px 6px; background:var(--panel); }
+#bar button { flex:1 1 0; min-width:0; max-width:52px; height:44px; padding:0; background:none; border-radius:0; display:flex; align-items:center; justify-content:center; color:var(--text); }
+#bar svg { width:27px; height:27px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+#bar .tools { flex:5 1 0; display:flex; padding:0 3px; background:rgba(255,255,255,.08); border-radius:0; }
+#bar .tools button { max-width:none; border-radius:14px; }
+#bar .tools button.on { color:var(--accent); background:rgba(76,141,255,.2); }
+#btnSave { color:var(--accent) !important; }
+#swatch { width:24px; height:24px; border-radius:50%; border:3px solid #fff; }
+
+#pop { position:fixed; left:12px; right:12px; bottom:calc(64px + env(safe-area-inset-bottom)); z-index:6;
+  background:var(--panel); border-radius:16px; padding:12px 14px; display:flex; flex-direction:column; gap:12px; box-shadow:0 6px 24px rgba(0,0,0,.55); }
+.colors { display:flex; justify-content:space-between; }
+.colors button { width:30px; height:30px; padding:0; border-radius:50%; border:3px solid transparent; }
 .colors button.on { border-color:#fff; }
-#size { width:70%; accent-color:var(--accent); }
-.tools { gap:8px; }
-.tools button { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:12px; padding:8px 4px; }
-.tools button span { font-size:22px; line-height:1.1; }
-.tools button.on { background:var(--accent); }
+#size { width:100%; accent-color:var(--accent); }
 
-#toast { position:fixed; left:50%; bottom:calc(150px + env(safe-area-inset-bottom)); transform:translateX(-50%);
+#toast { position:fixed; left:50%; bottom:calc(76px + env(safe-area-inset-bottom)); transform:translateX(-50%);
   background:#000c; padding:10px 18px; border-radius:20px; opacity:0; transition:opacity .25s; pointer-events:none; }
 #toast.show { opacity:1; }
+/* bottom bar styles are above */
+
+#diag { max-width:340px; width:100%; text-align:left; white-space:pre-wrap; background:#1b1d21; color:var(--muted); font-size:12px; padding:12px; border-radius:12px; margin:0; }

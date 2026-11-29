@@ -1,16 +1,28 @@
 import re, shutil, pathlib
 
 root = pathlib.Path("android/app/src/main")
+res = root / "res"
+
+# 1. Java sources
 pkg = root / "java/com/samarid/shotmark"
 pkg.mkdir(parents=True, exist_ok=True)
 for f in pathlib.Path("native/java").glob("*.java"):
     shutil.copy(f, pkg / f.name)
 
-xml = root / "res/xml"
-xml.mkdir(parents=True, exist_ok=True)
-for f in pathlib.Path("native/res/xml").glob("*.xml"):
-    shutil.copy(f, xml / f.name)
+# 2. Remove Capacitor's default splash images (we use native/res/drawable/splash.xml)
+for f in list(res.glob("drawable*/splash.png")):
+    f.unlink()
 
+# 3. Resources: xml, drawable, drawable-v24, values, values-v31 ...
+for d in pathlib.Path("native/res").iterdir():
+    if d.is_dir():
+        dest = res / d.name
+        dest.mkdir(parents=True, exist_ok=True)
+        for f in d.iterdir():
+            if f.is_file():
+                shutil.copy(f, dest / f.name)
+
+# 4. Manifest services
 SERVICES = """
         <service
             android:name=".AssistInteractionService"
@@ -35,16 +47,14 @@ SERVICES = """
             </intent-filter>
         </service>
 """
-
 manifest = root / "AndroidManifest.xml"
 text = manifest.read_text()
 if "AssistInteractionService" not in text:
     text = text.replace("</application>", SERVICES + "    </application>")
     manifest.write_text(text)
 
-# Saving to Pictures via MediaStore without extra permissions needs Android 10+
+# 5. minSdk 29 (MediaStore saving without storage permission)
 v = pathlib.Path("android/variables.gradle")
-s = v.read_text()
-s = re.sub(r"minSdkVersion = \d+", "minSdkVersion = 29", s)
-v.write_text(s)
+v.write_text(re.sub(r"minSdkVersion = \d+", "minSdkVersion = 29", v.read_text()))
+
 print("Patched Android project")

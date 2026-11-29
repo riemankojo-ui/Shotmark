@@ -1,9 +1,14 @@
 package com.samarid.shotmark;
 
+import android.app.ActivityManager;
 import android.content.ContentResolver;
+import android.content.Context;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.provider.Settings;
@@ -19,6 +24,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.OutputStream;
+import java.util.List;
 
 @CapacitorPlugin(name = "Shot")
 public class ShotPlugin extends Plugin {
@@ -88,5 +94,38 @@ public class ShotPlugin extends Plugin {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         getActivity().startActivity(i);
         call.resolve();
+    }
+
+    /** Reports whether Android sees ShotMark as an assistant, for troubleshooting. */
+    @PluginMethod
+    public void diagnose(PluginCall call) {
+        JSObject r = new JSObject();
+        try {
+            Context c = getContext();
+            PackageManager pm = c.getPackageManager();
+            r.put("android", Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")");
+            ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+            r.put("lowRamDevice", am.isLowRamDevice());
+            String cur = Settings.Secure.getString(c.getContentResolver(), "assistant");
+            r.put("currentAssistant", cur == null || cur.isEmpty() ? "none" : cur);
+            List<ResolveInfo> l = pm.queryIntentServices(
+                new Intent("android.service.voice.VoiceInteractionService"), PackageManager.GET_META_DATA);
+            boolean found = false, meta = false;
+            String perm = "";
+            for (ResolveInfo ri : l) {
+                if (ri.serviceInfo.packageName.equals(c.getPackageName())) {
+                    found = true;
+                    perm = String.valueOf(ri.serviceInfo.permission);
+                    meta = ri.serviceInfo.metaData != null
+                        && ri.serviceInfo.metaData.containsKey("android.voice_interaction");
+                }
+            }
+            r.put("serviceRegistered", found);
+            r.put("serviceMetaData", meta);
+            r.put("servicePermission", perm);
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("Diagnose failed: " + e.getMessage());
+        }
     }
 }

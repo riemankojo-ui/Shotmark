@@ -5,7 +5,7 @@
 
   const COLORS = ['#ff3b30', '#ffcc00', '#34c759', '#4c8dff', '#ffffff', '#000000'];
   let tool = 'arrow', color = COLORS[0], size = 5;
-  let undoStack = [];
+  let undoStack = [], redoStack = [];
   let before = null, start = null, last = null;
   let cropBase = null, cropRect = null;
   let hasImage = false;
@@ -31,6 +31,7 @@
   }
   function pushUndo(c) {
     undoStack.push(c);
+    redoStack = [];
     if (undoStack.length > 20) undoStack.shift();
   }
 
@@ -41,10 +42,11 @@
       img.onload = () => {
         view.width = img.naturalWidth; view.height = img.naturalHeight;
         ctx.drawImage(img, 0, 0);
-        undoStack = []; cancelCrop(); hasImage = true;
+        undoStack = []; redoStack = []; cancelCrop(); hasImage = true;
         $('#empty').hidden = true; $('#editor').hidden = false;
         res();
       };
+      img.onerror = () => { toast('Could not open image'); res(); };
       img.src = src;
     });
   }
@@ -65,14 +67,27 @@
   }
   function drawArrow(a, b) {
     style();
-    const ang = Math.atan2(b.y - a.y, b.x - a.x);
-    const head = lw() * 4.5;
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    ctx.lineJoin = 'miter'; ctx.lineCap = 'butt';
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+    if (len < 2) return;
+    const ang = Math.atan2(dy, dx), w = lw();
+    const head = Math.min(w * 6, len * 0.7), half = Math.PI / 9;   // sharp 20-degree tip
+    const ux = Math.cos(ang), uy = Math.sin(ang), nx = -uy, ny = ux;
+    const bx = b.x - ux * head * Math.cos(half), by = b.y - uy * head * Math.cos(half);
+    const tail = w * 0.25, body = w * 0.5;                          // tapered shaft
     ctx.beginPath();
-    ctx.moveTo(b.x, b.y);
-    ctx.lineTo(b.x - head * Math.cos(ang - Math.PI / 6), b.y - head * Math.sin(ang - Math.PI / 6));
-    ctx.lineTo(b.x - head * Math.cos(ang + Math.PI / 6), b.y - head * Math.sin(ang + Math.PI / 6));
+    ctx.moveTo(a.x + nx * tail, a.y + ny * tail);
+    ctx.lineTo(bx + nx * body, by + ny * body);
+    ctx.lineTo(b.x - head * Math.cos(ang - half), b.y - head * Math.sin(ang - half));
+    ctx.lineTo(b.x, b.y);
+    ctx.lineTo(b.x - head * Math.cos(ang + half), b.y - head * Math.sin(ang + half));
+    ctx.lineTo(bx - nx * body, by - ny * body);
+    ctx.lineTo(a.x - nx * tail, a.y - ny * tail);
     ctx.closePath(); ctx.fill();
+  }
+  function drawRect(a, b) {
+    style(); ctx.lineJoin = 'miter';
+    ctx.strokeRect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y));
   }
   function drawCircle(a, b) {
     style();
@@ -121,8 +136,9 @@
       last = p; return;
     }
     ctx.drawImage(before, 0, 0);
-    if (tool === 'arrow') drawArrow(start, p);
+    if (tool === 'arrow') drawArrow(p, start);
     else if (tool === 'circle') drawCircle(start, p);
+    else if (tool === 'rect') drawRect(start, p);
     else if (tool === 'crop') drawCropOverlay(start, p);
     last = p;
   });
@@ -171,15 +187,19 @@
   COLORS.forEach((c, i) => {
     const b = document.createElement('button');
     b.style.background = c; if (i === 0) b.className = 'on';
-    b.onclick = () => { color = c; [...colorsEl.children].forEach(x => x.classList.remove('on')); b.classList.add('on'); };
+    b.onclick = () => { color = c; $('#swatch').style.background = c; [...colorsEl.children].forEach(x => x.classList.remove('on')); b.classList.add('on'); };
     colorsEl.appendChild(b);
   });
   $('#size').oninput = e => size = +e.target.value;
+  $('#btnColor').onclick = () => { $('#pop').hidden = !$('#pop').hidden; };
+  document.addEventListener('pointerdown', e => {
+    if (!e.target.closest('#pop') && !e.target.closest('#btnColor')) $('#pop').hidden = true;
+  });
 
   document.querySelectorAll('#tools button').forEach(b => {
     b.onclick = () => {
       if (tool === 'crop' && b.dataset.tool !== 'crop') cancelCrop();
-      tool = b.dataset.tool;
+      tool = b.dataset.tool; $('#pop').hidden = true;
       document.querySelectorAll('#tools button').forEach(x => x.classList.toggle('on', x === b));
     };
   });
@@ -187,7 +207,12 @@
   $('#btnUndo').onclick = () => {
     if (cropBase) { cancelCrop(); return; }
     const c = undoStack.pop();
-    if (c) putCanvas(c); else toast('Nothing to undo');
+    if (c) { redoStack.push(copyView()); putCanvas(c); } else toast('Nothing to undo');
+  };
+  $('#btnRedo').onclick = () => {
+    if (cropBase) cancelCrop();
+    const c = redoStack.pop();
+    if (c) { undoStack.push(copyView()); putCanvas(c); } else toast('Nothing to redo');
   };
 
   $('#btnClose').onclick = () => {
@@ -216,10 +241,22 @@
     if (s) s.openSettings(); else toast('Only works inside the Android app');
   };
 
+  $('#btnDiag').onclick = async () => {
+    const s = shot(), box = $('#diag');
+    box.hidden = false;
+    if (!s) { box.textContent = 'Only works inside the Android app'; return; }
+    try {
+      const r = await s.diagnose();
+      box.textContent = Object.entries(r).map(([k, v]) => k + ': ' + v).join('\n');
+    } catch (e) { box.textContent = 'Check failed: ' + e.message; }
+  };
+
+  $('#btnOpen').onclick = () => { const i = $('#file'); i.value = ''; i.click(); };
   $('#file').onchange = e => {
     const f = e.target.files[0]; if (!f) return;
     const r = new FileReader();
-    r.onload = () => loadImage(r.result);
+    r.onload = () => loadImage(r.result).then(() => { $('#file').value = ''; });
+    r.onerror = () => toast('Could not open image');
     r.readAsDataURL(f);
   };
 

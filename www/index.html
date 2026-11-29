@@ -11,16 +11,14 @@
     <h1>ShotMark</h1>
     <p>Set ShotMark as your default digital assistant, then long-press the Home button or navigation bar on any screen to capture and edit it.</p>
     <button id="btnSettings" class="primary">Set as default assistant</button>
-    <label class="ghost">Open an image to edit<input type="file" id="file" accept="image/*" hidden></label>
+    <button id="btnDiag" class="ghost">Check assistant setup</button>
+    <pre id="diag" hidden></pre>
+    <button id="btnOpen" class="ghost">Open an image to edit</button>
+    <input type="file" id="file" accept="image/*" style="display:none">
   </div>
 
   <div id="editor" hidden>
-    <header>
-      <button id="btnClose" class="icon" title="Close">✕</button>
-      <span class="spacer"></span>
-      <button id="btnUndo" class="icon" title="Undo">↶</button>
-      <button id="btnSave" class="primary">Save</button>
-    </header>
+    <!-- all controls live in the bottom bar below -->
 
     <main><canvas id="view"></canvas></main>
 
@@ -29,18 +27,25 @@
       <button id="cropApply" class="primary">Apply crop</button>
     </div>
 
-    <footer>
-      <div class="row colors" id="colors"></div>
-      <div class="row">
-        <input type="range" id="size" min="2" max="14" value="5" aria-label="Thickness">
+    <div id="pop" hidden>
+      <div class="colors" id="colors"></div>
+      <input type="range" id="size" min="2" max="14" value="5" aria-label="Thickness">
+    </div>
+
+    <nav id="bar">
+      <button id="btnClose" title="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button id="btnUndo" title="Undo"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+      <button id="btnRedo" title="Redo"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+      <div class="tools" id="tools">
+        <button data-tool="crop" title="Crop"><svg viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg></button>
+        <button data-tool="arrow" class="on" title="Arrow"><svg viewBox="0 0 24 24"><path d="M5 19L19 5"/><path d="M9 5h10v10"/></svg></button>
+        <button data-tool="circle" title="Circle"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg></button>
+        <button data-tool="rect" title="Box"><svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="0" stroke-linejoin="miter" style="stroke-linejoin:miter"/></svg></button>
+        <button data-tool="pen" title="Draw"><svg viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
       </div>
-      <div class="row tools" id="tools">
-        <button data-tool="crop"><span>✂</span>Crop</button>
-        <button data-tool="arrow" class="on"><span>➜</span>Arrow</button>
-        <button data-tool="circle"><span>◯</span>Circle</button>
-        <button data-tool="pen"><span>✎</span>Draw</button>
-      </div>
-    </footer>
+      <button id="btnColor" title="Color and thickness"><span id="swatch" style="background:#ff3b30"></span></button>
+      <button id="btnSave" title="Save"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg></button>
+    </nav>
   </div>
 
   <div id="toast"></div>
