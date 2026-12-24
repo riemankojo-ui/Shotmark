@@ -118,6 +118,15 @@ public class ShotPlugin extends Plugin {
         call.resolve();
     }
 
+    /** Opens Accessibility settings, where the floating button is switched on. */
+    @PluginMethod
+    public void openButtonSettings(PluginCall call) {
+        Intent i = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        getActivity().startActivity(i);
+        call.resolve();
+    }
+
     /** Reports whether Android sees ShotMark as an assistant, for troubleshooting. */
     @PluginMethod
     public void diagnose(PluginCall call) {

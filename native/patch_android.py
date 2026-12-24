@@ -58,6 +58,16 @@ SERVICES = """
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </service>
+        <service
+            android:name=".ShotButtonService"
+            android:label="ShotMark button"
+            android:exported="true"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/shot_button" />
+        </service>
 """
 manifest = root / "AndroidManifest.xml"
 text = manifest.read_text()

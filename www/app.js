@@ -241,6 +241,11 @@
     if (s) s.openSettings(); else toast('Only works inside the Android app');
   };
 
+  $('#btnFloat').onclick = () => {
+    const s = shot();
+    if (s) s.openButtonSettings(); else toast('Only works inside the Android app');
+  };
+
   $('#btnDiag').onclick = async () => {
     const s = shot(), box = $('#diag');
     box.hidden = false;
